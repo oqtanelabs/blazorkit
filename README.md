@@ -3,6 +3,7 @@
 This is a Visual Studio Project Template designed for Blazor development projects. This template relies on the native templating capabilities of the .NET Command Line Interface (CLI):
 
 ```
+dotnet new uninstall Oqtane.Application.Template
 dotnet new install BlazorKit.Application.Template
 dotnet new blazorkit-app -o MyCompany.MyProject
 cd MyCompany.MyProject
