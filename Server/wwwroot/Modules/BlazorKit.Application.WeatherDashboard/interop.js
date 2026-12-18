@@ -1,6 +1,6 @@
-﻿var BlazorKit = BlazorKit || {};
+﻿var JSInterop = JSInterop || {};
 
-BlazorKit.Application = {
+JSInterop.WeatherDashboard = {
     createChart: async function (divid, type, labels, datasets, options) {
         container = document.getElementById(divid);
         if (container) {
