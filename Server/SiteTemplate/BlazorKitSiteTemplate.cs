@@ -1,26 +1,18 @@
-﻿using BlazorKit.Application.Models;
-using Microsoft.AspNetCore.Hosting;
-using Oqtane.Infrastructure;
+﻿using Oqtane.Infrastructure;
 using Oqtane.Models;
 using Oqtane.Repository;
 using Oqtane.Shared;
-using System;
 using System.Collections.Generic;
-using BlazorKit.Application.Repository;
 
 namespace BlazorKit.Application.SiteTemplate
 {
 	public class BlazorKitSiteTemplate : ISiteTemplate
 	{
 		private readonly ISiteRepository _siteRepository;
-		private readonly IWebHostEnvironment _environment;
-		private readonly IWeatherDataRepository _weatherDataRepository;
 
-		public BlazorKitSiteTemplate(ISiteRepository siteRepository, IWebHostEnvironment environment, IWeatherDataRepository weatherDataRepository)
+		public BlazorKitSiteTemplate(ISiteRepository siteRepository)
 		{
 			_siteRepository = siteRepository;
-			_environment = environment;
-			_weatherDataRepository = weatherDataRepository;
 		}
 
 		public string Name
@@ -35,27 +27,6 @@ namespace BlazorKit.Application.SiteTemplate
 			site.DefaultThemeType = "BlazorKit.Application.BlazorKitTheme.Default, BlazorKit.Application.Client.Oqtane";
 			site.DefaultContainerType = "BlazorKit.Application.BlazorKitTheme.Container, BlazorKit.Application.Client.Oqtane";
 			_siteRepository.UpdateSite(site);
-
-			// populate seed weather data
-			var lines = System.IO.File.ReadLines($"{_environment.WebRootPath}\\weather.txt");
-			foreach (var line in lines)
-			{
-                var cols = line.Split('\t');
-                if (cols.Length == 8)
-                {
-                    var data = new WeatherData();
-                    data.SiteId = site.SiteId;
-                    data.City = cols[0];
-                    data.Date = DateTime.Parse(cols[1]);
-                    data.HighTemperature = decimal.Parse(cols[2]);
-                    data.LowTemperature = decimal.Parse(cols[3]);
-                    data.Humidity = decimal.Parse(cols[4]);
-                    data.WindSpeed = decimal.Parse(cols[5]);
-                    data.AirPressure = decimal.Parse(cols[6]);
-                    data.Precipitation = decimal.Parse(cols[7]);
-                    _weatherDataRepository.AddWeatherData(data);
-                }
-            }
 	
 			// default pages/modules
 			var pageTemplates = new List<PageTemplate>();
@@ -78,7 +49,7 @@ namespace BlazorKit.Application.SiteTemplate
                 {
                     new PageTemplateModule
                     {
-                        ModuleDefinitionName = typeof(Weather.Index).ToModuleDefinitionName(), Title = "Weather Dashboard", Pane = PaneNames.Default,
+                        ModuleDefinitionName = typeof(WeatherDashboard.Index).ToModuleDefinitionName(), Title = "Weather Dashboard", Pane = PaneNames.Default,
                         PermissionList = new List<Permission>
                         {
                             new Permission(PermissionNames.View, RoleNames.Admin, true),

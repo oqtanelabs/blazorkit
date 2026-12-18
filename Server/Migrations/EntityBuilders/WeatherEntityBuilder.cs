@@ -7,22 +7,22 @@ using Oqtane.Migrations.EntityBuilders;
 
 namespace BlazorKit.Application.Migrations.EntityBuilders
 {
-    public class WeatherDataEntityBuilder : AuditableBaseEntityBuilder<WeatherDataEntityBuilder>
+    public class WeatherEntityBuilder : AuditableBaseEntityBuilder<WeatherEntityBuilder>
     {
-        private const string _entityTableName = "WeatherData";
-        private readonly PrimaryKey<WeatherDataEntityBuilder> _primaryKey = new("PK_WeatherData", x => x.WeatherDataId);
-		private readonly ForeignKey<WeatherDataEntityBuilder> _foreignKey = new("FK_WeatherData_Site", x => x.SiteId, "Site", "SiteId", ReferentialAction.Cascade);
+        private const string _entityTableName = "Weather";
+        private readonly PrimaryKey<WeatherEntityBuilder> _primaryKey = new("PK_Weather", x => x.WeatherId);
+		private readonly ForeignKey<WeatherEntityBuilder> _foreignKey = new("FK_Weather_Site", x => x.SiteId, "Site", "SiteId", ReferentialAction.Cascade);
 
-		public WeatherDataEntityBuilder(MigrationBuilder migrationBuilder, IDatabase database) : base(migrationBuilder, database)
+		public WeatherEntityBuilder(MigrationBuilder migrationBuilder, IDatabase database) : base(migrationBuilder, database)
         {
             EntityTableName = _entityTableName;
             PrimaryKey = _primaryKey;
 			ForeignKeys.Add(_foreignKey);
         }
 
-        protected override WeatherDataEntityBuilder BuildTable(ColumnsBuilder table)
+        protected override WeatherEntityBuilder BuildTable(ColumnsBuilder table)
         {
-            WeatherDataId = AddAutoIncrementColumn(table, "WeatherDataId");
+            WeatherId = AddAutoIncrementColumn(table, "WeatherId");
 			SiteId = AddIntegerColumn(table, "SiteId");
 			City = AddStringColumn(table, "City", 100);
             Date = AddDateTimeColumn(table, "Date");
@@ -36,7 +36,7 @@ namespace BlazorKit.Application.Migrations.EntityBuilders
             return this;
         }
 
-        public OperationBuilder<AddColumnOperation> WeatherDataId { get; set; }
+        public OperationBuilder<AddColumnOperation> WeatherId { get; set; }
 		public OperationBuilder<AddColumnOperation> SiteId { get; set; }
 		public OperationBuilder<AddColumnOperation> Date { get; set; }
 		public OperationBuilder<AddColumnOperation> City { get; set; }

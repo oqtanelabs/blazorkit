@@ -7,16 +7,18 @@ namespace BlazorKit.Application.Services
 {
     public interface IWeatherService 
     {
-		Task<List<WeatherData>> GetAllWeatherDataAsync(int SiteId, DateTime From, DateTime To, string City);
+		Task<List<Weather>> GetWeatherListAsync(int SiteId, DateTime From, DateTime To, string City);
 
-        Task<List<string>> GetWeatherCitiesAsync(int SiteId);
+        Task<List<string>> GetCitiesAsync(int SiteId);
         
-		Task<WeatherData> GetWeatherDataAsync(int WeatherDataId);
+		Task<Weather> GetWeatherAsync(int WeatherId);
 
-		Task<WeatherData> AddWeatherDataAsync(WeatherData WeatherData);
+		Task<Weather> AddWeatherAsync(Weather Weather);
 
-		Task<WeatherData> UpdateWeatherDataAsync(WeatherData WeatherData);
+		Task<Weather> UpdateWeatherAsync(Weather Weather);
 
-		Task DeleteWeatherDataAsync(int WeatherDataId);
+		Task DeleteWeatherAsync(int WeatherId);
+
+		Task InitializeWeatherAsync(int SiteId);
 	}
 }

@@ -6,7 +6,7 @@
 
 <div class="bg-body text-body" data-bs-theme="@_mode">
     <header class="navbar sticky-top bg-dark flex-md-nowrap p-0 shadow">
-        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3 fs-6 text-white" href="/">@PageState.Site.Name</a>
+        <a class="navbar-brand col-md-3 col-lg-2 me-0 px-3 fs-6 text-white" href="@PageState.Alias.Path">@PageState.Site.Name</a>
         <ul class="navbar-nav flex-row align-items-center">
             <li class="nav-item px-2">
                 <a href="search" class="nav-link gap-2 text-white">
@@ -49,7 +49,7 @@
                                 @if (UserSecurity.IsAuthorized(PageState.User, PermissionNames.View, p.PermissionList))
                                 {
                                     <li class="nav-item">
-                                        <a href="@p.Path" class="nav-link d-flex align-items-center gap-2">
+                                        <a href="@GetUrl(p)" class="nav-link d-flex align-items-center gap-2">
                                             @if (!string.IsNullOrEmpty(p.Icon))
                                             {
                                                 <i class="@p.Icon"></i>
@@ -195,6 +195,18 @@
         }
     }
 
+    private string GetUrl(Page page)
+    {
+        if (page.IsClickable)
+        {
+            return string.IsNullOrEmpty(page.Url) ? NavigateUrl(page.Path) : page.Url;
+        }
+        else
+        {
+            return "javascript:void(0)";
+        }
+    }
+
     private async Task SetMode()
     {
         if (_personalize == "true")
@@ -210,6 +222,7 @@
             var settings = await SettingService.GetUserSettingsAsync(PageState.User.UserId);
             settings = SettingService.SetSetting(settings, GetType().Namespace + ":Mode", _mode);
             await SettingService.UpdateUserSettingsAsync(settings, PageState.User.UserId);
+            NavigationManager.NavigateTo(NavigationManager.Uri);
         }
     }
 }
