@@ -21,7 +21,7 @@ namespace BlazorKit.Application.SiteMigration
 
         void ISiteMigration.Up(Site site, Alias alias)
         {
-			// execute some version-specific upgrade logic for the site here such as adding pages, modules, content, etc...
+			// execute custom upgrade logic for a site such as adding pages, modules, content, etc...
 			// note that you need to use IServiceProvider to resolve any services you need for your migrations
 
 			//var siteRepository = _provider.GetRequiredService<ISiteRepository>();
@@ -48,20 +48,20 @@ namespace BlazorKit.Application.SiteMigration
 			//	{
 			//		new PageTemplateModule
 			//		{
-			//			ModuleDefinitionName = typeof(Oqtane.Modules.HtmlText.Index).ToModuleDefinitionName(), Title = "Footer", Pane = "Footer",
+			//			ModuleDefinitionName = typeof(Oqtane.Modules.HtmlText.Index).ToModuleDefinitionName(), Title = "Footer", Pane = "Bottom Full Width",
 			//			PermissionList = new List<Permission>
 			//			{
 			//				new Permission(PermissionNames.View, RoleNames.Admin, true),
 			//				new Permission(PermissionNames.View, RoleNames.Everyone, true),
 			//				new Permission(PermissionNames.Edit, RoleNames.Admin, true)
 			//			},
-			//			Content = $"<div class=\"text-center\">Copyright (c) {DateTime.Now.Year} - All Rights Reserved</div>"
+			//			Content = $"<div class=\"text-center\">Copyright (c) {DateTime.Now.Year} {site.Name}. All Rights Reserved</div>"
 			//		}
 			//	}
 			//}); 
 
 			//siteRepository.CreatePages(site, pageTemplates, null);
-			}
+		}
 
 		void ISiteMigration.Down(Site site, Alias alias)
         {
