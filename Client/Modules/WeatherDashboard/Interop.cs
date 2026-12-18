@@ -17,7 +17,7 @@ namespace BlazorKit.Application.WeatherDashboard
             try
             {
                 await _jsRuntime.InvokeVoidAsync(
-                    "BlazorKit.Application.createChart",
+                    "JSInterop.WeatherDashboard.createChart",
                     divid, (object) type, labels, (object) datasets, options);
             }
             catch
@@ -31,7 +31,7 @@ namespace BlazorKit.Application.WeatherDashboard
 			try
 			{
 				await _jsRuntime.InvokeVoidAsync(
-					"BlazorKit.Application.createGauge",
+					"JSInterop.WeatherDashboard.createGauge",
 					divid, min, max, value, options);
 			}
 			catch

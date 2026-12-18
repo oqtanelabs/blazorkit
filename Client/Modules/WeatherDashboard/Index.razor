@@ -59,7 +59,7 @@ else
                         <h4 class="card-title">Highest</h4>
                         <h6 class="card-subtitle mb-2 text-muted">@DisplayMetric()</h6>
                         <p class="card-text text-center">
-                            <div id="high"></div>
+                            <div id="high-@ModuleState.PageModuleId"></div>
                             <div id="high-text" class="text-center">@($"{GetValues().Max():F2}")@DisplayUnit()</div>
                         </p>
                     </div>
@@ -71,7 +71,7 @@ else
                         <h4 class="card-title">Lowest</h4>
                         <h6 class="card-subtitle mb-2 text-muted">@DisplayMetric()</h6>
                         <p class="card-text text-center">
-                            <div id="low"></div>
+                            <div id="low-@ModuleState.PageModuleId"></div>
                             <div id="low-text" class="text-center">@($"{GetValues().Min():F2}")@DisplayUnit()</div>
                         </p>
                     </div>
@@ -83,7 +83,7 @@ else
                         <h4 class="card-title">Average</h4>
                         <h6 class="card-subtitle mb-2 text-muted">@DisplayMetric()</h6>
                         <p class="card-text text-center">
-                            <div id="avg"></div>
+                            <div id="avg-@ModuleState.PageModuleId"></div>
                             <div id="avg-text" class="text-center">@($"{GetValues().Average():F2}")@DisplayUnit()</div>
                         </p>
                     </div>
@@ -94,9 +94,7 @@ else
         <div class="card mt-4">
             <div class="card-body">
                 <h4 class="card-title mb-2">@_city Daily @DisplayMetric()</h4>
-                <div id="chart" class="chart-container">
-                    <canvas id="chart"></canvas>
-                </div>
+                <div id="chart-@ModuleState.PageModuleId"></div>
             </div>
         </div>
 
@@ -230,16 +228,16 @@ else
                 object options = new { angle = 0.35, lineWidth = 0.1, radiusScale = 1, limitMax = false, limitMin = false, colorStart = "#0d6efd", colorStop = "#C0C0DB", strokeColor = "#EEEEEE", generateGradient = true, highDpiSupport = true };
                 var values = GetValues();
                 var max = values.Max();
-                await interop.CreateGauge("high", 0, max, max, options);
-                await interop.CreateGauge("low", 0, max, values.Min(), options);
-                await interop.CreateGauge("avg", 0, max, values.Average(), options);
+                await interop.CreateGauge($"high-{ModuleState.PageModuleId}", 0, max, max, options);
+                await interop.CreateGauge($"low-{ModuleState.PageModuleId}", 0, max, values.Min(), options);
+                await interop.CreateGauge($"avg-{ModuleState.PageModuleId}", 0, max, values.Average(), options);
 
                 // chart
                 var labels = _Weather.Select(item => item.Date.ToShortDateString());
                 List<object> datasets = new List<object>();
                 datasets.Add(new { label = DisplayMetric(), data = _Weather.Select(item => GetValue(item)).ToArray(), borderColor = "rgba(54, 162, 235, 1)", backgroundColor = "rgba(54, 162, 235, 0.1)", borderWidth = 3, tension = 0.4, fill = true, pointRadius = 5, pointHoverRadius = 7 });
                 options = new { responsive = true, plugins = new { legend = new { display = false } }, scales = new { y = new { beginAtZero = true, title = new { display = true, text = $"{DisplayMetric()} ({DisplayUnit()})" } }, x = new { title = new { display = true, text = "Date" } } } };
-                await interop.CreateChart("chart", "line", labels.ToArray(), datasets.ToArray(), options);
+                await interop.CreateChart($"chart-{ModuleState.PageModuleId}", "line", labels.ToArray(), datasets.ToArray(), options);
 
                 _refresh = false;
             }
