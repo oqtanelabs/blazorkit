@@ -16,12 +16,12 @@ namespace BlazorKit.Application.Manager
     public class ServerManager : MigratableModuleBase, IInstallable, ISearchable, ISitemap
     {
         private readonly IDBContextDependencies _DBContextDependencies;
-        private readonly IWeatherDataRepository _WeatherDataRepository;
+        private readonly IWeatherRepository _WeatherRepository;
 
-        public ServerManager(IDBContextDependencies DBContextDependencies, IWeatherDataRepository WeatherDataRepository)
+        public ServerManager(IDBContextDependencies DBContextDependencies, IWeatherRepository WeatherRepository)
         {
             _DBContextDependencies = DBContextDependencies;
-            _WeatherDataRepository = WeatherDataRepository;
+            _WeatherRepository = WeatherRepository;
         }
 
         public bool Install(Tenant tenant, string version)
@@ -38,7 +38,7 @@ namespace BlazorKit.Application.Manager
         {
             var searchContentList = new List<SearchContent>();
 
-            foreach (var city in _WeatherDataRepository.GetWeatherCities(pageModule.Module.SiteId))
+            foreach (var city in _WeatherRepository.GetWeatherCities(pageModule.Module.SiteId))
             {
                 searchContentList.Add(new SearchContent
                 {
@@ -60,7 +60,7 @@ namespace BlazorKit.Application.Manager
         {
 			var sitemap = new List<Sitemap>();
 
-			foreach (var city in _WeatherDataRepository.GetWeatherCities(module.SiteId))
+			foreach (var city in _WeatherRepository.GetWeatherCities(module.SiteId))
 			{
 				sitemap.Add(new Sitemap { Url = $"/?city={WebUtility.UrlEncode(city)}", ModifiedOn = DateTime.UtcNow });
 			}

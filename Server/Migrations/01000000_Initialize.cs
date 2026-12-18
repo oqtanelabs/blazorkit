@@ -8,7 +8,6 @@ using BlazorKit.Application.Migrations.EntityBuilders;
 namespace BlazorKit.Application.Migrations
 {
     [DbContext(typeof(DatabaseContext))]
-    // make sure to update the version number in the ModuleInfo.cs file when adding a new migration or else it will not be executed
     [Migration("BlazorKit.Application.01.00.00.00")]
     public class Initialize : MultiDatabaseMigration
     {
@@ -18,9 +17,9 @@ namespace BlazorKit.Application.Migrations
 
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            var weatherDataEntityBuilder = new WeatherDataEntityBuilder(migrationBuilder, ActiveDatabase);
-            weatherDataEntityBuilder.Create();
-            weatherDataEntityBuilder.AddIndex("IX_WeatherData", new[] { "City", "Date" }, true);
+            var WeatherEntityBuilder = new WeatherEntityBuilder(migrationBuilder, ActiveDatabase);
+            WeatherEntityBuilder.Create();
+            WeatherEntityBuilder.AddIndex("IX_Weather", new[] { "SiteId", "City", "Date" }, true);
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)

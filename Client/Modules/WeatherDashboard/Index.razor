@@ -1,0 +1,336 @@
+@using BlazorKit.Application.Services
+@using BlazorKit.Application.Models
+@using System.Net
+
+@namespace BlazorKit.Application.WeatherDashboard
+@inherits ModuleBase
+@inject IWeatherService WeatherService
+
+@if (_Weather == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="text-center mb-3">
+        <ActionLink Action="Edit" Text="Manage Weather" />
+    </div>
+    @if (_cities != null && _cities.Any())
+    {
+        <div class="row justify-content-center">
+            <div class="col-sm-12 col-md-8 mb-3">
+                <div class="input-group">
+                    <input type="date" name="from" class="form-control" @bind="@_from" />
+                    <span class="input-group-text">To</span>
+                    <input type="date" name="to" class="form-control" @bind="@_to" />
+                    <button type="button" class="btn btn-primary" @onclick="LoadData">Go</button>
+                </div>
+            </div>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-sm-12 col-md-8 mb-3">
+                <div class="input-group">
+                    <select name="city" class="form-select" value="@_city" @onchange="(e => CityChanged(e))">
+                        @foreach (var city in _cities)
+                        {
+                            <option value="@city">@city</option>
+                        }
+                    </select>
+                    <select name="metric" class="form-select" value="@_metric" @onchange="(e => MetricChanged(e))">
+                        <option value="high">High Temp</option>
+                        <option value="low">Low Temp</option>
+                        <option value="humidity">Humidity</option>
+                        <option value="wind">Wind</option>
+                        <option value="pressure">Pressure</option>
+                        <option value="precipitation">Precipitation</option>
+                    </select>
+                    <select name="measure" class="form-select" value="@_measure" @onchange="(e => MeasureChanged(e))">
+                        <option value="customary">Customary</option>
+                        <option value="metric">Metric</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="card-title">Highest</h4>
+                        <h6 class="card-subtitle mb-2 text-muted">@DisplayMetric()</h6>
+                        <p class="card-text text-center">
+                            <div id="high"></div>
+                            <div id="high-text" class="text-center">@($"{GetValues().Max():F2}")@DisplayUnit()</div>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="card-title">Lowest</h4>
+                        <h6 class="card-subtitle mb-2 text-muted">@DisplayMetric()</h6>
+                        <p class="card-text text-center">
+                            <div id="low"></div>
+                            <div id="low-text" class="text-center">@($"{GetValues().Min():F2}")@DisplayUnit()</div>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="card-title">Average</h4>
+                        <h6 class="card-subtitle mb-2 text-muted">@DisplayMetric()</h6>
+                        <p class="card-text text-center">
+                            <div id="avg"></div>
+                            <div id="avg-text" class="text-center">@($"{GetValues().Average():F2}")@DisplayUnit()</div>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <h4 class="card-title mb-2">@_city Daily @DisplayMetric()</h4>
+                <div id="chart" class="chart-container">
+                    <canvas id="chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <h4 class="card-title">@_city @DisplayMetric() Data</h4>
+            </div>
+
+            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-striped">
+                    <thead class="table-dark sticky-top" style="z-index: 1;">
+                        <tr>
+                            <th>Date</th>
+                            <th>@DisplayMetric()</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _Weather)
+                        {
+                            <tr>
+                                <td>@item.Date.ToLongDateString()</td>
+                                <td>@GetValue(item)@DisplayUnit()</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (PageState.User == null)
+        {
+            <ModuleMessage Type="MessageType.Info" Message="Please Login To Manage Weather" />
+        }
+    }
+    <br /><br />
+}
+
+@code {
+    public override List<Resource> Resources => new List<Resource>()
+    {
+        new Script($"{ModulePath()}gauge.js"),
+        new Script($"{ModulePath()}chart.js"),
+        new Script($"{ModulePath()}interop.js")
+    };
+
+    private DateTime _from = DateTime.MinValue;
+    private DateTime _to = DateTime.MaxValue;
+    private List<string> _cities;
+    private string _city = "";
+    private string _metric = "high";
+    private string _measure = "customary";
+    private List<Weather> _Weather;
+    bool _refresh = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _cities = await WeatherService.GetCitiesAsync(PageState.Site.SiteId);
+        await LoadData();
+    }
+
+    private async void CityChanged(ChangeEventArgs e)
+    {
+        _city = (string)e.Value;
+        await LoadData();
+    }
+
+    private async void MetricChanged(ChangeEventArgs e)
+    {
+        _metric = (string)e.Value;
+        await LoadData();
+    }
+
+    private async void MeasureChanged(ChangeEventArgs e)
+    {
+        _measure = (string)e.Value;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        ShowProgressIndicator();
+
+        if (string.IsNullOrEmpty(_city) && PageState.QueryString.ContainsKey("city"))
+        {
+            _city = WebUtility.UrlDecode(PageState.QueryString["city"]);
+        }
+
+        if (string.IsNullOrEmpty(_city) && _cities.Any())
+        {
+            _city = _cities.First();
+        }
+
+        _Weather = await WeatherService.GetWeatherListAsync(PageState.Site.SiteId, _from, _to, _city);
+
+        if (_from == DateTime.MinValue && _Weather.Any())
+        {
+            _from = _Weather.Min(w => w.Date);
+            _to = _Weather.Max(w => w.Date);
+        }
+
+        if (_measure == "metric")
+        {
+            // translate customary to metric 
+            foreach (var item in _Weather)
+            {
+                item.HighTemperature = Math.Round((item.HighTemperature - 32) * 5 / 9, 2);
+                item.LowTemperature = Math.Round((item.LowTemperature - 32) * 5 / 9, 2);
+                item.WindSpeed = Math.Round(item.WindSpeed * 1.60934m, 2);
+                item.AirPressure = Math.Round(item.AirPressure * 2.54m, 2);
+                item.Precipitation = Math.Round(item.Precipitation * 25.4m, 2);
+            }
+        }
+
+        HideProgressIndicator();
+        _refresh = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            await base.OnAfterRenderAsync(firstRender);
+
+            if (_refresh)
+            {
+                var interop = new Interop(JSRuntime);
+
+                // gauges
+                object options = new { angle = 0.35, lineWidth = 0.1, radiusScale = 1, limitMax = false, limitMin = false, colorStart = "#0d6efd", colorStop = "#C0C0DB", strokeColor = "#EEEEEE", generateGradient = true, highDpiSupport = true };
+                var values = GetValues();
+                var max = values.Max();
+                await interop.CreateGauge("high", 0, max, max, options);
+                await interop.CreateGauge("low", 0, max, values.Min(), options);
+                await interop.CreateGauge("avg", 0, max, values.Average(), options);
+
+                // chart
+                var labels = _Weather.Select(item => item.Date.ToShortDateString());
+                List<object> datasets = new List<object>();
+                datasets.Add(new { label = DisplayMetric(), data = _Weather.Select(item => GetValue(item)).ToArray(), borderColor = "rgba(54, 162, 235, 1)", backgroundColor = "rgba(54, 162, 235, 0.1)", borderWidth = 3, tension = 0.4, fill = true, pointRadius = 5, pointHoverRadius = 7 });
+                options = new { responsive = true, plugins = new { legend = new { display = false } }, scales = new { y = new { beginAtZero = true, title = new { display = true, text = $"{DisplayMetric()} ({DisplayUnit()})" } }, x = new { title = new { display = true, text = "Date" } } } };
+                await interop.CreateChart("chart", "line", labels.ToArray(), datasets.ToArray(), options);
+
+                _refresh = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            await logger.LogError(ex, "Error Rendering Chart {Error}", ex.Message);
+            AddModuleMessage("Error Rendering Chart", MessageType.Error);
+        }
+    }
+
+    private decimal[] GetValues()
+    {
+        if (_Weather != null && _Weather.Any())
+        {
+            switch (_metric)
+            {
+                case "high":
+                    return _Weather.Select(item => item.HighTemperature).ToArray();
+                case "low":
+                    return _Weather.Select(item => item.LowTemperature).ToArray();
+                case "humidity":
+                    return _Weather.Select(item => item.Humidity).ToArray();
+                case "wind":
+                    return _Weather.Select(item => item.WindSpeed).ToArray();
+                case "pressure":
+                    return _Weather.Select(item => item.AirPressure).ToArray();
+                case "precipitation":
+                    return _Weather.Select(item => item.Precipitation).ToArray();
+            }
+        }
+        return new decimal[] { 0 };
+    }
+
+    private decimal GetValue(Weather Weather)
+    {
+        switch (_metric)
+        {
+            case "high":
+                return Weather.HighTemperature;
+            case "low":
+                return Weather.LowTemperature;
+            case "humidity":
+                return Weather.Humidity;
+            case "wind":
+                return Weather.WindSpeed;
+            case "pressure":
+                return Weather.AirPressure;
+            case "precipitation":
+                return Weather.Precipitation;
+        }
+        return 0;
+    }
+
+    private string DisplayMetric()
+    {
+        switch (_metric)
+        {
+            case "high":
+                return "High Temp";
+            case "low":
+                return "Low Temp";
+            case "humidity":
+                return "Humidity";
+            case "wind":
+                return "Wind Speed";
+            case "pressure":
+                return "Air Pressure";
+            case "precipitation":
+                return "Precipitation";
+        }
+        return "";
+    }
+    
+    private string DisplayUnit()
+    {
+        switch (_metric)
+        {
+            case "high":
+                return (_measure == "metric") ? $" °C" : $" °F";
+            case "low":
+                return (_measure == "metric") ? $" °C" : $" °F";
+            case "humidity":
+                return $" %";
+            case "wind":
+                return (_measure == "metric") ? $" kph" : $" mph";
+            case "pressure":
+                return (_measure == "metric") ? $" hPa" : $" in";
+            case "precipitation":
+                return (_measure == "metric") ? $" mm" : $" in";
+        }
+        return "";
+    }
+}

@@ -7,7 +7,7 @@ namespace BlazorKit.Application.Repository
 {
     public class DatabaseContext : DBContextBase, ITransientService, IMultiDatabase
     {
-        public virtual DbSet<Models.WeatherData> WeatherData { get; set; }
+        public virtual DbSet<Models.Weather> Weather { get; set; }
 
         public DatabaseContext(IDBContextDependencies DBContextDependencies) : base(DBContextDependencies)
         {

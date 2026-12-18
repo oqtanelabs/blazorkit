@@ -1,0 +1,4 @@
+City	Date	High	Low	Humidity	WindSpeed	AirPressure	Precipitation
+West Palm Beach	8/8/2026	90	81	77	21	30.07	0.37
+
+

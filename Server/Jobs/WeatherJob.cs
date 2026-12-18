@@ -16,7 +16,7 @@ namespace BlazorKit.Application.Jobs
 
         private ITenantManager _TenantManager;
         private ISiteRepository _SiteRepository;
-		private IWeatherDataRepository _WeatherDataRepository;
+		private IWeatherRepository _WeatherRepository;
 
         public WeatherJob(IServiceScopeFactory serviceScopeFactory) : base(serviceScopeFactory)
         {
@@ -34,7 +34,7 @@ namespace BlazorKit.Application.Jobs
             // get services
             _TenantManager = provider.GetRequiredService<ITenantManager>();
             _SiteRepository = provider.GetRequiredService<ISiteRepository>();
-            _WeatherDataRepository = provider.GetRequiredService<IWeatherDataRepository>();
+            _WeatherRepository = provider.GetRequiredService<IWeatherRepository>();
 
             // iterate through sites for current tenant
             List<Site> sites = _SiteRepository.GetSites().ToList();
@@ -45,15 +45,15 @@ namespace BlazorKit.Application.Jobs
                 var tenantId = _TenantManager.GetTenant().TenantId;
                 _TenantManager.SetAlias(tenantId, site.SiteId);
 
-                // get existing weather data
-                var weatherData = _WeatherDataRepository.GetAllWeatherData(site.SiteId, DateTime.MinValue, DateTime.MaxValue, "");
+                // get existing weather
+                var Weather = _WeatherRepository.GetAllWeather(site.SiteId, DateTime.MinValue, DateTime.MaxValue, "");
 
                 // ** note that a real implementation would use an external service to get latest weather information
 
-                // create synthetic weather data for each city
-                foreach (var city in _WeatherDataRepository.GetWeatherCities(site.SiteId))
+                // create synthetic weather for each city based on past weather from the last date until today
+                foreach (var city in _WeatherRepository.GetWeatherCities(site.SiteId))
                 {
-                    var cityWeather = weatherData.Where(item => item.City == city).ToList();
+                    var cityWeather = Weather.Where(item => item.City == city).ToList();
                     var minHighTemperature = cityWeather.Min(item => item.HighTemperature);
                     var maxHighTemperature = cityWeather.Max(item => item.HighTemperature);
                     var minLowTemperature = cityWeather.Min(item => item.LowTemperature);
@@ -69,7 +69,7 @@ namespace BlazorKit.Application.Jobs
 
                     for (DateTime date = cityWeather.Max(item => item.Date).AddDays(1).Date; date <= DateTime.UtcNow.Date; date = date.AddDays(1))
                     {
-                        var data = new WeatherData();
+                        var data = new Weather();
                         data.SiteId = site.SiteId;
                         data.City = city;
                         data.Date = date;
@@ -79,9 +79,9 @@ namespace BlazorKit.Application.Jobs
                         data.WindSpeed = new Random().Next((int)minWindSpeed, (int)maxWindSpeed);
                         data.AirPressure = new Random().Next((int)(minAirPressure * 100), (int)(maxAirPressure * 100)) / 100.0m;
                         data.Precipitation = new Random().Next((int)(minPrecipitation * 100), (int)(maxPrecipitation * 100)) / 100.0m;
-                        _WeatherDataRepository.AddWeatherData(data);
+                        _WeatherRepository.AddWeather(data);
 
-                        log += $"Created Weather Data For {city} And Date {date.ToShortDateString()}<br />";
+                        log += $"Created Weather For {city} And Date {date.ToShortDateString()}<br />";
                     }
                 }
             }

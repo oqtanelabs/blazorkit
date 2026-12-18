@@ -1,0 +1,237 @@
+@using System.Threading.Tasks
+@using BlazorKit.Application.Models
+@using BlazorKit.Application.Services
+@using Oqtane.Modules.Controls
+
+@namespace BlazorKit.Application.WeatherDashboard
+@inherits ModuleBase
+@inject IWeatherService WeatherService
+@inject ISiteTaskService SiteTaskService
+@inject NavigationManager NavigationManager
+
+<TabStrip>
+    <TabPanel Name="Manage" Heading="Manage Data" ResourceKey="Manage">
+        <button type="button" class="btn btn-primary" @onclick="Add">Add Weather</button>
+        @if (_Weather == null || !_Weather.Any())
+        {
+            <button type="button" class="btn btn-secondary ms-2" @onclick="Initialize">Initialize Weather</button>
+        }
+        <br />
+
+        <Pager Items="@_Weather" PageSize="5" CurrentPage="@_currentpage.ToString()" OnPageChange="OnPageChange">
+            <Header>
+                <th style="width: 1px;">&nbsp;</th>
+                <th style="width: 1px;">&nbsp;</th>
+                <th>City</th>
+                <th>Date</th>
+                <th>High</th>
+                <th>Low</th>
+                <th>Humidity</th>
+                <th>Wind</th>
+                <th>Pressure</th>
+                <th>Precipitation</th>
+            </Header>
+            <Row>
+                @if (context.WeatherId == _WeatherId)
+                {
+                    <td><button type="button" class="btn btn-success" @onclick="Save">Save</button></td>
+                    <td><button type="button" class="btn btn-secondary" @onclick="Cancel">Cancel</button></td>
+                    @if (_WeatherId == 0)
+                    {
+                        <td><input id="city" class="form-control" @bind="@_city" /></td>
+                        <td><input type="date" id="date" class="form-control" @bind="@_date" /></td>
+                    }
+                    else
+                    {
+                        <td>@context.City</td>
+                        <td>@context.Date.ToShortDateString()</td>
+                    }
+                    <td><input type="number" id="high" class="form-control" @bind="@_high" /></td>
+                    <td><input type="number" id="low" class="form-control" @bind="@_low" /></td>
+                    <td><input type="number" id="humidity" class="form-control" @bind="@_humidity" /></td>
+                    <td><input type="number" id="wind" class="form-control" @bind="@_wind" /></td>
+                    <td><input type="number" id="pressure" class="form-control" @bind="@_pressure" /></td>
+                    <td><input type="number" id="precipitation" class="form-control" @bind="@_precipitation" /></td>
+                }
+                else
+                {
+                    <td><button type="button" class="btn btn-primary" @onclick="@(() => Select(context))">Edit</button></td>
+                    <td><button type="button" class="btn btn-danger" @onclick="@(() => Delete(context))">Delete</button></td>
+                    <td>@context.City</td>
+                    <td>@context.Date.ToShortDateString()</td>
+                    <td>@context.HighTemperature</td>
+                    <td>@context.LowTemperature</td>
+                    <td>@context.Humidity</td>
+                    <td>@context.WindSpeed</td>
+                    <td>@context.AirPressure</td>
+                    <td>@context.Precipitation</td>
+                }
+            </Row>
+        </Pager>
+        <br />
+        <NavLink class="btn btn-secondary" href="@NavigateUrl()">Cancel</NavLink>
+    </TabPanel>
+    <TabPanel Name="Import" Heading="Import Data" ResourceKey="Import">
+        <div class="container">
+            <div class="row mb-1 align-items-center">
+                <Oqtane.Modules.Controls.Label Class="col-sm-3" For="file" HelpText="Optionally upload or select a CSV file to import" ResourceKey="File">File: </Oqtane.Modules.Controls.Label>
+                <div class="col-sm-9">
+                    <FileManager Id="importfile" @ref="_filemanager" Filter="txt" />
+                </div>
+            </div>
+        </div>
+        <br />
+        <button type="button" class="btn btn-success" @onclick="Import">Import</button>
+        <NavLink class="btn btn-secondary" href="@NavigateUrl()">Cancel</NavLink>
+        <button type="button" class="btn btn-info" @onclick="Template">Template</button>
+    </TabPanel>
+</TabStrip>
+
+@code {
+    public override SecurityAccessLevel SecurityAccessLevel => SecurityAccessLevel.Edit;
+
+    private List<Weather> _Weather;
+    private int _WeatherId = -1;
+    private string _city;
+    private DateTime _date;
+    private string _high;
+    private string _low;
+    private string _humidity;
+    private string _wind;
+    private string _pressure;
+    private string _precipitation;
+    private int _currentpage;
+
+    private FileManager _filemanager;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Load();
+        }
+        catch (Exception ex)
+        {
+            await logger.LogError(ex, "Error Loading Weather Forecasts {Error}", ex.Message);
+            AddModuleMessage("Error Loading Weather Forecasts", MessageType.Error);
+        }
+    }
+
+    private async Task Load()
+    {
+        _Weather = await WeatherService.GetWeatherListAsync(PageState.Site.SiteId, DateTime.MinValue, DateTime.MaxValue, "");
+    }
+
+    private void Add()
+    {
+        _currentpage = 1;
+        if (!_Weather.Any(item => item.SiteId == PageState.Site.SiteId && item.WeatherId == 0))
+        {
+            _Weather.Insert(0, new Weather { SiteId = PageState.Site.SiteId, WeatherId = 0, City = "", Date = DateTime.Now.Date, HighTemperature = 0, LowTemperature = 0, Humidity = 0, WindSpeed = 0, AirPressure = 0, Precipitation = 0 });
+            _WeatherId = 0;
+            _city = "";
+            _date = DateTime.Now.Date;
+            _high = "0.00";
+            _low = "0.00";
+            _humidity = "0.00";
+            _wind = "0.00";
+            _pressure = "0.00";
+            _precipitation = "0.00";
+        }
+    }
+
+    private void Select(Weather forecast)
+    {
+        _WeatherId = forecast.WeatherId;
+        _date = forecast.Date;
+        _city = forecast.City;
+        _high = forecast.HighTemperature.ToString();
+        _low = forecast.LowTemperature.ToString();
+        _humidity = forecast.Humidity.ToString();
+        _wind = forecast.WindSpeed.ToString();
+        _pressure = forecast.AirPressure.ToString();
+        _precipitation = forecast.Precipitation.ToString();
+        StateHasChanged();
+    }
+
+    private async Task Delete(Weather Weather)
+    {
+        await WeatherService.DeleteWeatherAsync(Weather.WeatherId);
+        _WeatherId = -1;
+        await Load();
+        StateHasChanged();
+    }
+
+    private async Task Save()
+    {
+        if (!string.IsNullOrEmpty(_city))
+        {
+            if (_WeatherId != 0)
+            {
+                var Weather = _Weather.First(item => item.WeatherId == _WeatherId);
+                Weather.HighTemperature = decimal.Parse(_high);
+                Weather.LowTemperature = decimal.Parse(_low);
+                Weather.Humidity = decimal.Parse(_humidity);
+                Weather.WindSpeed = decimal.Parse(_wind);
+                Weather.AirPressure = decimal.Parse(_pressure);
+                Weather.Precipitation = decimal.Parse(_precipitation);
+                await WeatherService.UpdateWeatherAsync(Weather);
+            }
+            else
+            {
+                if (!_Weather.Any(item => item.SiteId == PageState.Site.SiteId && item.City == _city && item.Date.Date == _date.Date))
+                {
+                    var Weather = new Weather { SiteId = PageState.Site.SiteId, City = _city, Date = _date, HighTemperature = int.Parse(_high), LowTemperature = int.Parse(_low), Humidity = int.Parse(_humidity), WindSpeed = int.Parse(_wind), AirPressure = decimal.Parse(_pressure), Precipitation = decimal.Parse(_precipitation) };
+                    await WeatherService.AddWeatherAsync(Weather);
+                }
+                else
+                {
+                    AddModuleMessage("Weather Already Exists For Date And City", MessageType.Warning);
+                }
+            }
+        }
+        _WeatherId = -1;
+        await Load();
+    }
+
+    private async Task Cancel()
+    {
+        _WeatherId = -1;
+        await Load();
+    }
+
+
+    private void OnPageChange(int page)
+    {
+        _currentpage = page;
+    }
+
+    private async Task Initialize()
+    {
+        ShowProgressIndicator();
+        await WeatherService.InitializeWeatherAsync(PageState.Site.SiteId);
+        HideProgressIndicator();
+        NavigationManager.NavigateTo(NavigateUrl());
+    }
+
+    private async Task Import()
+    {
+        var fileid = _filemanager.GetFileId();
+        if (fileid != -1)
+        {
+            var siteTask = new SiteTask(PageState.Site.SiteId, "Import Weather", "BlazorKit.Application.SiteTasks.ImportWeatherTask, BlazorKit.Application.Server.Oqtane", $"{fileid}");
+            await SiteTaskService.AddSiteTaskAsync(siteTask);
+            AddModuleMessage("Your Weather Import Has Been Submitted And Will Be Executed Shortly. You Can Continue Working While It Runs In The Background.", MessageType.Success);
+        }
+        else
+        {
+            AddModuleMessage("You Must Upload A File To Import", MessageType.Warning);
+        }
+    }
+
+    private async Task Template()
+    {
+        var interop = new Oqtane.UI.Interop(JSRuntime);
+        await interop.DownloadFile("weather.txt", "template.txt");
+    }
+}

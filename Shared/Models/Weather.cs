@@ -3,9 +3,9 @@ using System;
 
 namespace BlazorKit.Application.Models
 {
-    public class WeatherData : ModelBase
+    public class Weather : ModelBase
     {
-		public int WeatherDataId { get; set; }
+		public int WeatherId { get; set; }
 		public int SiteId { get; set; }
 		public DateTime Date { get; set; }
 		public string City { get; set; }
@@ -15,5 +15,6 @@ namespace BlazorKit.Application.Models
 		public decimal WindSpeed { get; set; }
 		public decimal AirPressure { get; set; }
 		public decimal Precipitation { get; set; }
+		public string Country { get; set; }
 	}
 }
